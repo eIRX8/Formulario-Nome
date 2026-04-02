@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formulário - Nome e Sobrenome</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .form-container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            width: 100%;
+            max-width: 500px;
+            transition: transform 0.3s ease;
+        }
+
+        .form-container:hover {
+            transform: translateY(-5px);
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 28px;
+            font-weight: 600;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        input.error {
+            border-color: #e74c3c;
+            background-color: #fff5f5;
+        }
+
+        input.valid {
+            border-color: #27ae60;
+            background-color: #f0fff4;
+        }
+
+        .error-message {
+            color: #e74c3c;
+            font-size: 12px;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .counter {
+            text-align: right;
+            font-size: 11px;
+            color: #999;
+            margin-top: 5px;
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 10px;
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .status-indicator {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+            font-size: 14px;
+            display: none;
+        }
+
+        .status-indicator.valid-form {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+
+        .status-indicator.invalid-form {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .popup-toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #27ae60;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            animation: fadeIn 0.3s ease;
+            z-index: 1000;
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <h1>📝 Cadastro de Nome</h1>
+        
+        <div class="input-group">
+            <label for="nome">Nome *</label>
+            <input type="text" id="nome" placeholder="Digite seu nome" maxlength="70">
+            <div class="counter" id="nomeCounter">0/70 caracteres</div>
+            <div class="error-message" id="nomeError"></div>
+        </div>
+
+        <div class="input-group">
+            <label for="sobrenome">Sobrenome *</label>
+            <input type="text" id="sobrenome" placeholder="Digite seu sobrenome" maxlength="70">
+            <div class="counter" id="sobrenomeCounter">0/70 caracteres</div>
+            <div class="error-message" id="sobrenomeError"></div>
+        </div>
+
+        <button id="armazenarBtn" disabled>💾 Armazenar Nome</button>
+        
+        <div id="statusMessage" class="status-indicator"></div>
+    </div>
+
+    <script>
+        // Elementos do DOM
+        const nomeInput = document.getElementById('nome');
+        const sobrenomeInput = document.getElementById('sobrenome');
+        const armazenarBtn = document.getElementById('armazenarBtn');
+        const nomeError = document.getElementById('nomeError');
+        const sobrenomeError = document.getElementById('sobrenomeError');
+        const nomeCounter = document.getElementById('nomeCounter');
+        const sobrenomeCounter = document.getElementById('sobrenomeCounter');
+        const statusMessage = document.getElementById('statusMessage');
+
+        // Estado de validação
+        let nomeValido = false;
+        let sobrenomeValido = false;
+
+        // Regex para validação (letras acentuadas, espaço, hífen, apóstrofo)
+        const nomeRegex = /^[A-Za-zÀ-ÖØ-öø-ÿ'\- ]+$/;
+
+        // Função para capitalizar automaticamente (máscara)
+        function capitalizarNome(valor) {
+            // Primeiro, converte para minúsculas e depois capitaliza cada palavra
+            let palavras = valor.toLowerCase().split(' ');
+            let palavrasCapitalizadas = palavras.map(palavra => {
+                if (palavra.length === 0) return palavra;
+                // Lista de preposições que geralmente ficam em minúsculo
+                const preposicoes = ['de', 'da', 'do', 'das', 'dos', 'e'];
+                if (preposicoes.includes(palavra)) {
+                    return palavra;
+                }
+                return palavra.charAt(0).toUpperCase() + palavra.slice(1);
+            });
+            return palavrasCapitalizadas.join(' ');
+        }
+
+        // Função para normalizar espaços (remover espaços duplicados e trim)
+        function normalizarEspacos(valor) {
+            return valor.trim().replace(/\s+/g, ' ');
+        }
+
+        // Função para validar nome/sobrenome individualmente
+        function validarCampo(valor, campo, minLength = 2, maxLength = 70) {
+            // Normalizar espaços
+            valor = normalizarEspacos(valor);
+            
+            // Verificar se está vazio
+            if (valor.length === 0) {
+                return { valido: false, mensagem: 'Este campo é obrigatório.' };
+            }
+            
+            // Verificar tamanho mínimo
+            if (valor.length < minLength) {
+                return { valido: false, mensagem: `Deve ter pelo menos ${minLength} caracteres.` };
+            }
+            
+            // Verificar tamanho máximo
+            if (valor.length > maxLength) {
+                return { valido: false, mensagem: `Máximo de ${maxLength} caracteres.` };
+            }
+            
+            // Verificar caracteres permitidos
+            if (!nomeRegex.test(valor)) {
+                return { valido: false, mensagem: 'Use apenas letras, acentos, espaços, hífens ou apóstrofos.' };
+            }
+            
+            // Verificar se não tem caracteres repetidos excessivamente
+            if (/([ \-'])\1{2,}/.test(valor)) {
+                return { valido: false, mensagem: 'Evite repetir espaços, hífens ou apóstrofos.' };
+            }
+            
+            // Verificar se não começa ou termina com caracteres especiais
+            if (/^[\'\-]|[\'\-]$/.test(valor)) {
+                return { valido: false, mensagem: 'Não comece ou termine com hífen ou apóstrofo.' };
+            }
+            
+            return { valido: true, mensagem: '' };
+        }
+
+        // Função para atualizar contador de caracteres
+        function atualizarContador(input, counterElement) {
+            const length = input.value.length;
+            counterElement.textContent = `${length}/${input.maxLength} caracteres`;
+        }
+
+        // Função para aplicar máscara (capitalização)
+        function aplicarMascara(input) {
+            let cursorPos = input.selectionStart;
+            let valorOriginal = input.value;
+            let valorCapitalizado = capitalizarNome(valorOriginal);
+            
+            if (valorOriginal !== valorCapitalizado) {
+                input.value = valorCapitalizado;
+                // Tentar manter a posição do cursor
+                try {
+                    input.setSelectionRange(cursorPos, cursorPos);
+                } catch(e) {}
+            }
+        }
+
+        // Função para validar e atualizar UI de um campo específico
+        function validarECampo(input, errorElement, campoNome) {
+            const valor = input.value;
+            const resultado = validarCampo(valor, campoNome);
+            
+            // Atualizar classes e mensagem de erro
+            if (!resultado.valido && valor.length > 0) {
+                input.classList.add('error');
+                input.classList.remove('valid');
+                errorElement.textContent = resultado.mensagem;
+                errorElement.classList.add('show');
+                return false;
+            } else if (resultado.valido && valor.length > 0) {
+                input.classList.remove('error');
+                input.classList.add('valid');
+                errorElement.classList.remove('show');
+                return true;
+            } else {
+                input.classList.remove('error', 'valid');
+                errorElement.classList.remove('show');
+                return false;
+            }
+        }
+
+        // Função para validar o formulário completo
+        function validarFormulario() {
+            const nomeResultado = validarCampo(nomeInput.value, 'Nome');
+            const sobrenomeResultado = validarCampo(sobrenomeInput.value, 'Sobrenome');
+            
+            nomeValido = nomeResultado.valido && nomeInput.value.length > 0;
+            sobrenomeValido = sobrenomeResultado.valido && sobrenomeInput.value.length > 0;
+            
+            const formValido = nomeValido && sobrenomeValido;
+            
+            // Habilitar/desabilitar botão
+            armazenarBtn.disabled = !formValido;
+            
+            // Atualizar mensagem de status
+            if (!nomeValido && nomeInput.value.length > 0) {
+                statusMessage.textContent = `❌ ${nomeResultado.mensagem}`;
+                statusMessage.className = 'status-indicator invalid-form';
+            } else if (!sobrenomeValido && sobrenomeInput.value.length > 0) {
+                statusMessage.textContent = `❌ ${sobrenomeResultado.mensagem}`;
+                statusMessage.className = 'status-indicator invalid-form';
+            } else if (formValido) {
+                statusMessage.textContent = '✅ Formulário válido! Clique em "Armazenar Nome" para continuar.';
+                statusMessage.className = 'status-indicator valid-form';
+            } else {
+                statusMessage.textContent = '⚠️ Preencha ambos os campos corretamente para continuar.';
+                statusMessage.className = 'status-indicator invalid-form';
+            }
+            
+            return formValido;
+        }
+
+        // Função para mostrar pop-up toast
+        function mostrarPopup(mensagem, tipo = 'success') {
+            const popup = document.createElement('div');
+            popup.className = 'popup-toast';
+            popup.innerHTML = tipo === 'success' ? `✅ ${mensagem}` : `❌ ${mensagem}`;
+            document.body.appendChild(popup);
+            
+            // Remover após 3 segundos
+            setTimeout(() => {
+                popup.style.opacity = '0';
+                popup.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => {
+                    document.body.removeChild(popup);
+                }, 300);
+            }, 3000);
+        }
+
+        // Função para armazenar e exibir pop-up
+        function armazenarNome() {
+            if (validarFormulario()) {
+                const nomeCompleto = `${normalizarEspacos(capitalizarNome(nomeInput.value))} ${normalizarEspacos(capitalizarNome(sobrenomeInput.value))}`;
+                const mensagem = `Nome "${nomeCompleto}" foi armazenado com sucesso!`;
+                
+                // Exibir pop-up
+                mostrarPopup(mensagem, 'success');
+                
+                // Opcional: Limpar campos após armazenar (descomente se quiser)
+                // nomeInput.value = '';
+                // sobrenomeInput.value = '';
+                // validarFormulario();
+                
+                // Opcional: Salvar no localStorage
+                const dados = {
+                    nome: nomeInput.value,
+                    sobrenome: sobrenomeInput.value,
+                    dataHora: new Date().toLocaleString()
+                };
+                localStorage.setItem('ultimoNomeArmazenado', JSON.stringify(dados));
+                console.log('Armazenado:', dados);
+            } else {
+                mostrarPopup('Preencha todos os campos corretamente antes de armazenar.', 'error');
+            }
+        }
+
+        // Event listeners para validação em tempo real
+        nomeInput.addEventListener('input', function(e) {
+            // Aplicar máscara de capitalização
+            aplicarMascara(this);
+            // Atualizar contador
+            atualizarContador(this, nomeCounter);
+            // Validar campo
+            validarECampo(this, nomeError, 'Nome');
+            // Validar formulário completo
+            validarFormulario();
+        });
+
+        sobrenomeInput.addEventListener('input', function(e) {
+            // Aplicar máscara de capitalização
+            aplicarMascara(this);
+            // Atualizar contador
+            atualizarContador(this, sobrenomeCounter);
+            // Validar campo
+            validarECampo(this, sobrenomeError, 'Sobrenome');
+            // Validar formulário completo
+            validarFormulario();
+        });
+
+        // Event listener para o botão
+        armazenarBtn.addEventListener('click', armazenarNome);
+
+        // Inicializar contadores
+        atualizarContador(nomeInput, nomeCounter);
+        atualizarContador(sobrenomeInput, sobrenomeCounter);
+        
+        // Adicionar validação ao perder foco (blur) para mostrar erros mais claramente
+        nomeInput.addEventListener('blur', function() {
+            validarECampo(this, nomeError, 'Nome');
+            validarFormulario();
+        });
+        
+        sobrenomeInput.addEventListener('blur', function() {
+            validarECampo(this, sobrenomeError, 'Sobrenome');
+            validarFormulario();
+        });
+    </script>
+</body>
+</html>
